@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; connect-src 'self'; base-uri 'none'">
+<title>Catálogo de plugins</title>
+<style>
+:root { color-scheme: light dark; }
+body { max-width: 44rem; margin: 0 auto; padding: 2rem 1rem; font: 1rem/1.5 system-ui, sans-serif; }
+ul { list-style: none; padding: 0; }
+li { border-top: 1px solid color-mix(in srgb, currentColor 25%, transparent); padding: 1rem 0; overflow-wrap: anywhere; }
+h2 { font-size: 1.15rem; margin: 0; }
+p { margin: .25rem 0; }
+.meta { font-size: .9rem; opacity: .75; }
+</style>
+</head>
+<body>
+<h1>Catálogo de plugins</h1>
+<p><a href="https://github.com/Kermeren3260/plugin-catalog/issues/new?template=submit-plugin.yml">Enviar un plugin</a> · <a href="https://github.com/Kermeren3260/plugin-catalog">Documentación</a> · <a href="catalog.json">catalog.json</a></p>
+<p id="status" role="status">Cargando…</p>
+<ul id="plugins"></ul>
+<script src="site.js"></script>
+</body>
+</html>

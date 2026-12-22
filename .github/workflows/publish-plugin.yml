@@ -1,0 +1,49 @@
+name: Publicar plugin
+
+on:
+  issues:
+    types: [opened, edited, labeled]
+
+permissions: {}
+
+jobs:
+  # Trata contenido no confiable: puede comentar, pero no escribir en el repositorio.
+  validate:
+    if: >-
+      github.event.action != 'labeled' &&
+      github.event.issue.state == 'open' &&
+      contains(github.event.issue.labels.*.name, 'plugin-submission')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: validate-${{ github.event.issue.number }}
+      cancel-in-progress: true
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 scripts/plugin_tool.py validate
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  # Solo quien tiene rol "triage" o superior puede poner la etiqueta "approved".
+  publish:
+    if: >-
+      github.event.action == 'labeled' &&
+      github.event.label.name == 'approved' &&
+      github.event.issue.state == 'open' &&
+      contains(github.event.issue.labels.*.name, 'plugin-submission')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      issues: write
+      pages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: python3 scripts/plugin_tool.py publish
+        env:
+          GH_TOKEN: ${{ github.token }}

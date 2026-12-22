@@ -1,0 +1,33 @@
+name: Enviar un plugin
+description: Publica un plugin nuevo o una versión nueva de uno tuyo.
+title: "[Plugin] "
+labels: ["plugin-submission"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Los datos del plugin (nombre, versión, permisos…) se leen de `plugin.json`. Aquí solo adjuntas el `.zip`.
+        El issue y el archivo son **públicos**: no incluyas datos personales ni claves.
+  - type: textarea
+    id: package
+    attributes:
+      label: Archivo del plugin
+      description: Arrastra aquí un único `.zip` y espera a que termine de subir. No se aceptan enlaces externos.
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notas para la revisión
+      description: Qué hace, qué cambia en esta versión y por qué necesita cada permiso. Si lleva código nativo, enlaza su código fuente.
+    validations:
+      required: true
+  - type: checkboxes
+    id: terms
+    attributes:
+      label: Confirmación
+      options:
+        - label: Tengo derecho a distribuir todo el contenido del `.zip`.
+          required: true
+        - label: No contiene datos personales, credenciales ni rutas privadas de mi dispositivo.
+          required: true

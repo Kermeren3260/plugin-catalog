@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "id": "mi-plugin",
+  "name": "Mi Plugin",
+  "author": "Tu nombre o alias",
+  "version": "1.0.0",
+  "date": "2026-12-22",
+  "size_bytes": 0,
+  "type": "nuevo-apartado",
+  "entry": "index.html",
+  "permissions": [],
+  "summary": "Qué hace el plugin, en una frase.",
+  "description": "Descripción completa: funciones, uso y limitaciones."
+}
