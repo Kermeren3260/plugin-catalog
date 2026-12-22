@@ -1,6 +1,7 @@
 """Valida y publica plugins del catálogo. Solo usa la biblioteca estándar.
 
   check <archivo.zip>   comprueba un paquete en local
+  pack <carpeta> <destino>  crea <id>-<versión>.zip y lo comprueba
   validate              (Actions) valida el .zip de un issue y comenta el resultado
   publish               (Actions) publica un issue aprobado
 
@@ -23,11 +24,14 @@ from pathlib import Path
 CATALOG = Path("catalog.json")
 TYPES = {"nuevo-apartado", "modificador"}
 PERMISSIONS = {"files.read", "files.write", "microphone", "camera",
-               "notifications", "clipboard", "network"}
+               "notifications", "clipboard", "network", "platform.read", "ai",
+               "background"}
 TEXT_LIMITS = {"name": 50, "author": 50, "summary": 140, "description": 2000}
 REQUIRED = {"schema_version", "id", "version", "date", "type", "entry",
             "permissions", *TEXT_LIMITS}
-OPTIONAL = {"size_bytes"}
+OPTIONAL = {"size_bytes", "min_contract", "actions", "automation"}
+ACTION_KEYS = {"name", "title", "description", "parameters", "ui", "ai"}
+MAX_ACTIONS = 8
 NATIVE = (".dex", ".jar", ".apk", ".aar", ".so")
 NATIVE_MAGIC = (b"dex\n", b"\x7fELF")  # detecta .dex y .so renombrados
 MAX_NESTING = 3
@@ -76,6 +80,57 @@ def unique_keys(pairs):
     return result
 
 
+def is_text(value, limit):
+    return (isinstance(value, str) and bool(value.strip()) and len(value) <= limit
+            and value.isprintable())
+
+
+def action_errors(data):
+    """Reglas de «actions» y «automation»."""
+    errors = []
+    actions = data.get("actions", [])
+    if not isinstance(actions, list) or len(actions) > MAX_ACTIONS:
+        return [f"`actions`: lista de hasta {MAX_ACTIONS} acciones"]
+    names = []
+    for a in actions:
+        if not isinstance(a, dict) or not {"name", "title", "description"} <= a.keys() <= ACTION_KEYS:
+            errors.append("`actions`: cada acción lleva name, title y description, y "
+                          "opcionalmente parameters, ui y ai")
+            continue
+        names.append(a["name"])
+        full = f"{str(data.get('id')).replace('-', '_')}__{a['name']}"
+        if not (isinstance(a["name"], str) and re.fullmatch(r"[a-z][a-z0-9_]*", a["name"], re.A)
+                and re.fullmatch(r"[a-z][a-z0-9_]{0,63}", full, re.A)):
+            errors.append(f"acción {quote(a['name'])}: usa a-z, 0-9 y _; con el id no debe "
+                          "pasar de 62 caracteres, y el id debe empezar por letra")
+        if not is_text(a["title"], 40) or not is_text(a["description"], 500):
+            errors.append(f"acción {quote(a['name'])}: title de 1 a 40 caracteres y "
+                          "description de 1 a 500")
+        schema = a.get("parameters", {"type": "object"})
+        if (not isinstance(schema, dict) or schema.get("type") != "object"
+                or len(json.dumps(schema, ensure_ascii=False)) > 4000):
+            errors.append(f"acción {quote(a['name'])}: parameters debe ser un JSON Schema "
+                          "de tipo object de hasta 4000 caracteres")
+        if any(type(a.get(k, True)) is not bool for k in ("ui", "ai")):
+            errors.append(f"acción {quote(a['name'])}: ui y ai son true o false")
+    if len(set(map(str, names))) != len(names):
+        errors.append("`actions`: nombres repetidos")
+
+    background = "background" in (data.get("permissions") or [])
+    if background and data.get("type") != "modificador":
+        errors.append("`background`: solo para plugins de tipo `modificador`")
+    if background != ("automation" in data):
+        errors.append("`automation` y el permiso `background` van juntos")
+    if "automation" in data:
+        auto = data["automation"]
+        if (not isinstance(auto, dict) or auto.keys() != {"action", "every_hours"}
+                or auto["action"] not in names or type(auto["every_hours"]) is not int
+                or not 1 <= auto["every_hours"] <= 168):
+            errors.append("`automation`: action debe ser una acción declarada y "
+                          "every_hours un entero de 1 a 168")
+    return errors
+
+
 def check_manifest(raw, files):
     try:
         data = json.loads(raw.decode("utf-8"), object_pairs_hook=unique_keys)
@@ -102,8 +157,9 @@ def check_manifest(raw, files):
 
     rule("schema_version", lambda v: type(v) is int and v == 1, "debe ser 1")
     rule("id", lambda v: isinstance(v, str) and 3 <= len(v) <= 50
-         and re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", v),
-         "3 a 50 caracteres: a-z, 0-9 y guiones simples")
+         and re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", v) and not v.startswith("ia-"),
+         "3 a 50 caracteres: a-z, 0-9 y guiones simples; «ia-» está reservado")
+    rule("min_contract", lambda v: type(v) is int and v >= 1, "debe ser un entero >= 1")
     rule("version", lambda v: isinstance(v, str) and len(v) <= 40
          and VERSION.fullmatch(v), "usa MAYOR.MENOR.PARCHE, por ejemplo 1.0.0")
     rule("date", is_date, "usa una fecha real AAAA-MM-DD")
@@ -122,7 +178,7 @@ def check_manifest(raw, files):
              and all(c.isprintable() or (key == "description" and c in "\n\t")
                      for c in v),
              f"texto de 1 a {limit} caracteres, sin caracteres de control")
-    return data, errors
+    return data, errors + action_errors(data)
 
 
 def scan_archive(archive, errors, native, prefix="", depth=0):
@@ -349,8 +405,10 @@ def publish(issue):
                 "--target", issue.branch, "--title", f"{m['id']} {m['version']}",
                 "--notes", f"SHA-256: `{report['sha256']}`\n\nEnvío: #{issue.number}")
 
-    keys = ("id", "name", "author", "version", "date", "type", "permissions", "summary")
+    keys = ("id", "name", "author", "version", "date", "type", "permissions", "summary",
+            "description")
     entry = {k: m[k] for k in keys} | {
+        "min_contract": m.get("min_contract", 1),
         "publisher": issue.publisher,
         "size_bytes": report["size_bytes"],
         "sha256": report["sha256"],
@@ -360,14 +418,31 @@ def publish(issue):
     }
     order = ("id", "name", "author", "publisher", "version", "date", "size_bytes",
              "type", "download_url", "sha256", "permissions", "contains_native_code",
-             "summary")
+             "summary", "description", "min_contract")
     push_catalog(issue, {k: entry[k] for k in order})
     issue.comment(f"**Publicado:** {entry['download_url']}")
     issue.close()
     return True
 
 
+def pack(folder, target):
+    """El mismo contenido da siempre el mismo .zip (fechas fijas y orden alfabético)."""
+    folder = Path(folder)
+    m = json.loads((folder / "plugin.json").read_text("utf-8"))
+    path = Path(target, f"{m['id']}-{m['version']}.zip")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(path, "w") as archive:
+        for file in sorted(p for p in folder.rglob("*") if p.is_file()):
+            info = zipfile.ZipInfo(file.relative_to(folder).as_posix())
+            info.compress_type = zipfile.ZIP_DEFLATED
+            archive.writestr(info, file.read_bytes())
+    return path
+
+
 def main(argv):
+    if len(argv) == 3 and argv[0] == "pack":
+        argv = ["check", str(pack(*argv[1:]))]
+        print(argv[1])
     if len(argv) == 2 and argv[0] == "check":
         report = check_zip(argv[1])
         print(error_list(report["errors"]) or

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Asistente de actividades</title>
+<link rel="stylesheet" href="/aula.css">
+<script src="/aula.js"></script>
+<div class="card">
+  <h2>Tu plan</h2>
+  <p id="plan" role="status" style="white-space:pre-wrap">Aún no hay un plan.</p>
+  <button id="run">Revisar ahora</button>
+</div>
+<script>
+  const $ = (id) => document.getElementById(id);
+
+  async function revisar() {
+    const all = await aula.platform.activities();
+    const pending = all.filter((a) => a.state === 'pendiente').slice(0, 10);
+    if (!pending.length) {
+      await aula.card(null);
+      await aula.storage.set('last', null);
+      return 'No tienes actividades pendientes.';
+    }
+    // Sin cambios no se gasta otra consulta.
+    const key = JSON.stringify(pending.map((a) => [a.id, a.due]));
+    const last = await aula.storage.get('last');
+    if (last && last.key === key) return last.plan;
+
+    const data = pending.map((a) => ({ materia: a.course, actividad: a.name, vence: a.due ? new Date(a.due).toLocaleString('es') : 'sin fecha', consigna: a.instructions.slice(0, 600) }));
+    const plan = await aula.ai.ask(`Haz un plan de máximo 6 líneas para completar estas actividades por orden de vencimiento. Datos:\n${JSON.stringify(data)}`);
+    await aula.storage.set('last', { key, plan, ids: pending.map((a) => a.id) });
+    await aula.card('Plan de actividades', plan);
+    const fresh = pending.filter((a) => last && !(last.ids || []).includes(a.id));
+    if (fresh.length) await aula.notify(fresh.length === 1 ? 'Actividad nueva' : `${fresh.length} actividades nuevas`, fresh.map((a) => `${a.name} (${a.course})`).join('\n'));
+    return plan;
+  }
+
+  aula.action('revisar', revisar);
+  aula.storage.get('last').then((last) => { if (last) $('plan').textContent = last.plan; });
+  $('run').onclick = async () => {
+    $('run').disabled = true;
+    $('plan').textContent = 'Revisando…';
+    try { $('plan').textContent = await revisar(); } catch (e) { $('plan').textContent = e.message; }
+    $('run').disabled = false;
+  };
+</script>
+</html>

@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "id": "audio-recorder-lite",
+  "name": "Grabador de Audio",
+  "author": "Kermeren3260",
+  "version": "1.0.0",
+  "date": "2026-12-22",
+  "type": "nuevo-apartado",
+  "entry": "index.html",
+  "permissions": ["microphone", "files.write"],
+  "summary": "Graba audio y lo guarda en el dispositivo, sin conexión.",
+  "description": "Graba en M4A (mono, 96 kbps) y guarda el archivo donde elijas.\n\nSolo graba con la app abierta: si sales, la grabación termina y podrás guardarla al volver. Si cierras el plugin sin guardar, se pierde. Límite de 200 MB, más de 4 horas."
+}

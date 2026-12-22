@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Grabador de Audio</title>
+<link rel="stylesheet" href="/aula.css">
+<script src="/aula.js"></script>
+<div class="card">
+  <h2 id="time" role="timer">00:00</h2>
+  <p id="status" role="status">Listo para grabar.</p>
+  <button id="toggle">Grabar</button>
+  <button id="save" class="secondary" hidden>Guardar grabación</button>
+</div>
+<p class="muted">Solo graba con la app abierta. Guarda antes de salir de esta pantalla.</p>
+<script>
+  const $ = (id) => document.getElementById(id);
+  let started = 0, timer = 0, audio = null;
+  const show = (text) => { $('status').textContent = text; };
+  const tick = () => {
+    const s = Math.floor((Date.now() - started) / 1000);
+    $('time').textContent = `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+  };
+  async function stop(reason) {
+    clearInterval(timer); started = 0;
+    $('toggle').textContent = 'Grabar otra vez';
+    audio = await aula.audio.stop();
+    $('save').hidden = false;
+    show(`${reason} ${Math.ceil(audio.size / 1024)} KB sin guardar.`);
+  }
+  $('toggle').onclick = async () => {
+    $('toggle').disabled = true;
+    try {
+      if (started) await stop('Grabación terminada.');
+      else {
+        await aula.audio.start();
+        audio = null; $('save').hidden = true;
+        started = Date.now(); timer = setInterval(tick, 500); tick();
+        $('toggle').textContent = 'Detener';
+        show('Grabando…');
+      }
+    } catch (e) { show(e.message); }
+    $('toggle').disabled = false;
+  };
+  $('save').onclick = async () => {
+    try { if (await aula.files.save(audio)) { show(`${audio.name} guardado.`); $('save').hidden = true; } } catch (e) { show(e.message); }
+  };
+  // La app corta la grabación al salir; aquí se recoge lo grabado.
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && started) stop('La grabación terminó al salir de la app.').catch((e) => show(e.message));
+  });
+</script>
+</html>

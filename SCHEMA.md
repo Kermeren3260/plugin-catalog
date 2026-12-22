@@ -32,6 +32,9 @@ Plantilla: [`docs/templates/plugin.json`](docs/templates/plugin.json).
 | `permissions` | lista de textos | sí | Valores de la tabla siguiente, sin repetir. `[]` si no necesita ninguno |
 | `summary` | texto | sí | 1 a 140 caracteres. Se muestra en el catálogo |
 | `description` | texto | sí | 1 a 2000 caracteres |
+| `min_contract` | entero ≥ 1 | no | Versión mínima del contrato de la app. Por defecto `1`, la actual |
+| `actions` | lista | no | Hasta 8 acciones. Ver [Acciones](#acciones) |
+| `automation` | objeto | no | Solo `modificador`, junto con el permiso `background`. Ver [Segundo plano](#segundo-plano) |
 
 ### Permisos
 
@@ -44,10 +47,57 @@ Plantilla: [`docs/templates/plugin.json`](docs/templates/plugin.json).
 | `notifications` | Mostrar notificaciones |
 | `clipboard` | Leer o escribir el portapapeles |
 | `network` | Conectarse a Internet |
+| `platform.read` | Leer materias y actividades, sin poder entregar |
+| `ai` | Consultar a la IA vinculada por el usuario |
+| `background` | Ejecutarse en segundo plano. Solo `modificador` |
 
 Los nombres no dependen de Android: cada plataforma los traduce a los suyos.
 
-> El código nativo (`.dex`, `.jar`, `.apk`, `.aar`, `.so`) está admitido, pero se ejecuta con todos los permisos de la app. Para él, `permissions` es una declaración, no una barrera.
+> La app no instala plugins con código nativo (`.dex`, `.jar`, `.apk`, `.aar`, `.so`) y todavía no ofrece `camera`.
+
+### Acciones
+
+El usuario las lanza con un botón y su IA vinculada puede pedirlas. La app pide permiso cada vez que lo hace una IA, salvo que el usuario elija «Permitir siempre».
+
+| Campo | Obligatorio | Regla |
+|---|---|---|
+| `name` | sí | `a-z`, `0-9` y `_`. Sumado al `id`, 62 caracteres como máximo. El `id` debe empezar por letra |
+| `title` | sí | Texto del botón, 1 a 40 caracteres |
+| `description` | sí | Qué hace y cuándo usarla, 1 a 500 caracteres. La lee la IA |
+| `parameters` | no | JSON Schema de tipo `object`, hasta 4000 caracteres |
+| `ui` | no | `false` para no mostrar botón. Úsalo si hay parámetros obligatorios |
+| `ai` | no | `false` para no ofrecerla a la IA |
+
+### Segundo plano
+
+`"automation": { "action": "revisar", "every_hours": 12 }` ejecuta una acción sin parámetros cada 1 a 168 horas. Empieza apagada y la enciende el usuario. Android puede retrasarla.
+
+## API para el plugin
+
+El plugin es una página web aislada. Con `<script src="/aula.js"></script>` dispone de `aula`; con `<link rel="stylesheet" href="/aula.css">`, del tema activo (`--text`, `--muted`, `--card`, `--border`, `--accent`, `--on-accent`, `--error`, `--radius`, `--border-width`, y las clases `.card`, `.muted` y `.secondary`). No pongas un fondo opaco: el de la app se ve detrás.
+
+Todas las funciones son asíncronas y lanzan un error con un mensaje para el usuario.
+
+| Función | Permiso | Notas |
+|---|---|---|
+| `aula.action(nombre, función)` | | Implementa una acción. Debe llamarse al cargar la página |
+| `aula.files.pick(mime)` | `files.read` | Devuelve `{id, name, size}` o `null`. Solo en pantalla. Hasta 25 MB |
+| `aula.files.text(archivo)` | | Contenido de un archivo elegido, hasta 2 MB |
+| `aula.files.create(nombre, texto)` | `files.write` | Crea un archivo temporal |
+| `aula.files.save(archivo)` | `files.write` | El usuario elige dónde. Solo en pantalla |
+| `aula.docx.toPdf(archivo)` | `files.read` | Devuelve el PDF como archivo |
+| `aula.audio.start()`, `aula.audio.stop()` | `microphone` | Solo en pantalla. `stop` devuelve un M4A |
+| `aula.storage.get(clave)`, `.set(clave, valor)` | | Hasta 1 MB. No uses `localStorage` |
+| `aula.platform.activities()` | `platform.read` | `{id, course, name, instructions, due, state}`. `due` en milisegundos o `null`; `state`: `pendiente`, `atrasada` o `entregada` |
+| `aula.platform.courses()` | `platform.read` | Nombres de las materias |
+| `aula.ai.ask(texto)` | `ai` | Hasta 20 por ejecución. Puede gastar saldo del usuario |
+| `aula.notify(título, texto)` | `notifications` | Cada aviso reemplaza al anterior del plugin |
+| `aula.card(título, texto)` | | Tarjeta en Plataforma. Solo `modificador`. `aula.card(null)` la quita |
+| `aula.clipboard.write(texto)` | `clipboard` | Solo en pantalla |
+
+Ejemplos completos en [`plugins/`](plugins).
+
+Un plugin que no carga en 15 segundos, lanza un error al cargar, no implementa una acción declarada o se bloquea queda desactivado. Si era una actualización recién instalada, vuelve la versión anterior.
 
 ## Contenido prohibido
 
@@ -60,7 +110,7 @@ También se revisa el interior de los archivos comprimidos incluidos (`.jar`, `.
 
 ## Entrada en `catalog.json`
 
-La genera el workflow; no se edita al publicar. Copia de `plugin.json` los campos `id`, `name`, `author`, `version`, `date`, `type`, `permissions` y `summary`, y añade:
+La genera el workflow; no se edita al publicar. Copia de `plugin.json` los campos `id`, `name`, `author`, `version`, `date`, `type`, `permissions`, `summary`, `description` y `min_contract` (`1` si falta), y añade:
 
 | Campo | Contenido |
 |---|---|
@@ -127,4 +177,5 @@ Con Python 3.10 o posterior, sin dependencias:
 
 ```sh
 python scripts/plugin_tool.py check mi-plugin.zip
+python scripts/plugin_tool.py pack plugins/docx-to-pdf-lite salida
 ```
