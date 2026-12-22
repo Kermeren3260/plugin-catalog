@@ -1,5 +1,24 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-22T00:00:00Z",
-  "plugins": []
+  "updated_at": "2026-12-22T21:12:10Z",
+  "plugins": [
+    {
+      "id": "plugin-de-prueba",
+      "name": "Plugin de prueba",
+      "author": "Kermeren3260",
+      "publisher": {
+        "login": "Kermeren3260",
+        "id": 128950532
+      },
+      "version": "1.0.0",
+      "date": "2026-12-22",
+      "size_bytes": 606,
+      "type": "nuevo-apartado",
+      "download_url": "https://github.com/Kermeren3260/plugin-catalog/releases/download/plugin-de-prueba-v1.0.0-3d1d9bd85d65/plugin-de-prueba-1.0.0.zip",
+      "sha256": "3d1d9bd85d65dd3e24915fe0ced0cc5456f6f2f3187d6825f41e61604c92e0a7",
+      "permissions": [],
+      "contains_native_code": false,
+      "summary": "Pantalla mínima para probar la instalación desde la app."
+    }
+  ]
 }
