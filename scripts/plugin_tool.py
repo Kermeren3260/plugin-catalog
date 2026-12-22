@@ -362,8 +362,6 @@ def publish(issue):
              "type", "download_url", "sha256", "permissions", "contains_native_code",
              "summary")
     push_catalog(issue, {k: entry[k] for k in order})
-    # Los commits hechos con el token de Actions pueden no desplegar Pages por sí solos.
-    run("gh", "api", "-X", "POST", f"repos/{issue.repo}/pages/builds")
     issue.comment(f"**Publicado:** {entry['download_url']}")
     issue.close()
     return True

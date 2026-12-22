@@ -29,7 +29,7 @@ Direcciones, código Kotlin, snapshot y rollback: [`docs/android.md`](docs/andro
 ### Configuración del repositorio
 
 - Las etiquetas `plugin-submission` y `approved` deben existir: activan el workflow.
-- GitHub Pages publica la raíz de `main`. El workflow pide un despliegue nuevo tras cada publicación.
+- GitHub Pages publica la raíz de `main`. Se despliega sola con cada cambio, también con los del bot.
 - Si proteges `main`, permite una excepción para GitHub Actions; si no, no podrá actualizar el catálogo.
 
 ### Aprobar un envío
