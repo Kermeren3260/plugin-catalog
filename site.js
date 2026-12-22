@@ -19,7 +19,7 @@ fetch("catalog.json")
       add(item, "p", p.summary);
       add(item, "p", `${p.author} · v${p.version} · ${p.date} · ${Math.ceil(p.size_bytes / 1024)} KB`, "meta");
       add(item, "p", `Permisos: ${p.permissions.join(", ") || "ninguno"}`, "meta");
-      if (p.contains_native_code) add(item, "p", "Contiene código nativo: tendrá los mismos permisos que la app.");
+      if (p.contains_native_code) add(item, "p", "Contiene código nativo: la app no lo instala.");
       add(item, "a", "Descargar .zip").href = p.download_url;
     }
   })

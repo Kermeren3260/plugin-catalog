@@ -1,5 +1,7 @@
 # Integración en Android
 
+> La app no carga código nativo y ejecuta los plugins en un WebView aislado. El código de abajo es la referencia mínima de descarga e instalación.
+
 ## Direcciones
 
 | Uso | Dirección |

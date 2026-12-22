@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "id": "docx-to-pdf-lite",
+  "name": "Conversor DOCX a PDF",
+  "author": "Kermeren3260",
+  "version": "1.0.0",
+  "date": "2026-12-22",
+  "type": "nuevo-apartado",
+  "entry": "index.html",
+  "permissions": ["files.read", "files.write"],
+  "summary": "Convierte documentos DOCX a PDF en el propio dispositivo.",
+  "description": "Elige un .docx y guarda el PDF donde quieras, sin Internet.\n\nConserva negrita, cursiva, subrayado, tamaño, color, alineación, márgenes e imágenes. Límites: archivos de hasta 25 MB, salida siempre en A4, las tablas pierden su estructura y no se incluyen encabezados, pies de página ni la numeración de las listas. No abre .doc antiguos."
+}

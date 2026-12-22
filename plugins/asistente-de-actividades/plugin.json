@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "id": "asistente-de-actividades",
+  "name": "Asistente de actividades",
+  "author": "Kermeren3260",
+  "version": "1.0.0",
+  "date": "2026-12-22",
+  "type": "modificador",
+  "entry": "index.html",
+  "permissions": ["platform.read", "ai", "notifications", "background"],
+  "summary": "Revisa tus actividades pendientes y te propone un plan con tu IA.",
+  "description": "Ejemplo de modificador. Lee tus actividades pendientes, pide a tu IA vinculada un plan breve y lo muestra en una tarjeta de Plataforma. Si activas el segundo plano, lo hace cada 12 horas y te avisa cuando aparecen actividades nuevas.\n\nEnvía a tu IA el nombre, la materia, la fecha y el inicio de la consigna de hasta 10 actividades. Solo consulta a la IA si algo cambió. No entrega ni modifica nada en la plataforma.",
+  "actions": [
+    {
+      "name": "revisar",
+      "title": "Revisar actividades",
+      "description": "Lee las actividades pendientes del estudiante y devuelve un plan breve para completarlas por orden de vencimiento."
+    }
+  ],
+  "automation": { "action": "revisar", "every_hours": 12 }
+}

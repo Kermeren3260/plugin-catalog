@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Conversor DOCX a PDF</title>
+<link rel="stylesheet" href="/aula.css">
+<script src="/aula.js"></script>
+<div class="card">
+  <p id="status" role="status">Elige un documento de Word (.docx).</p>
+  <button id="pick">Elegir documento</button>
+  <button id="save" hidden>Guardar PDF</button>
+</div>
+<p class="muted">Salida en A4. Las tablas pierden su estructura y no se incluyen encabezados, pies ni la numeración de las listas.</p>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+  let pdf = null;
+  const guard = (fn) => async () => {
+    $('pick').disabled = $('save').disabled = true;
+    try { await fn(); } catch (e) { $('status').textContent = e.message; }
+    $('pick').disabled = $('save').disabled = false;
+  };
+  $('pick').onclick = guard(async () => {
+    const file = await aula.files.pick(DOCX);
+    if (!file) return;
+    pdf = null; $('save').hidden = true;
+    $('status').textContent = `Convirtiendo ${file.name}…`;
+    pdf = await aula.docx.toPdf(file);
+    $('status').textContent = `${pdf.name} listo (${Math.ceil(pdf.size / 1024)} KB).`;
+    $('save').hidden = false;
+  });
+  $('save').onclick = guard(async () => {
+    if (await aula.files.save(pdf)) $('status').textContent = `${pdf.name} guardado.`;
+  });
+</script>
+</html>
